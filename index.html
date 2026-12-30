@@ -250,6 +250,8 @@ runHead() {
   }, 1000);
 }
 right() {
+  // صح: نغمتين طالعين
+  this.tone(880, 0.12, 0.3, 'sine'); setTimeout(() => this.tone(1320, 0.25, 0.3, 'sine'), 110);
   const scores = this.state.scores.slice();
   scores[this.state.turnNo] += 1;
   this.setState({ scores: scores });
@@ -343,7 +345,7 @@ point(i) {
   this.remove(who, this.nameOf(who[0]) + ' و' + this.nameOf(who[1]) + ' بره', why);
 }
 componentDidMount() {
-  this.click = (e) => { if (e.target.closest && e.target.closest('button')) { this.beep(); } };
+  this.click = (e) => { if (e.target.closest && e.target.closest('button') && this.state.screen !== 'head') { this.beep(); } };
   document.addEventListener('click', this.click);
 }
 beep() {
@@ -375,7 +377,7 @@ renderVals() {
     cats: this.cats().map((c, i) => ({ name: (s.cat === i ? '✓ ' : '') + c[0], pick: () => this.setState({ cat: i, used: [] }) })),
     times: [30, 60, 90, 120].map((t) => ({ name: (s.secs === t ? '✓ ' : '') + t + ' ثانية', pick: () => this.setState({ secs: t }) })),
     player: this.nameOf(s.turnNo), word: s.word, left: s.left,
-    headStart: () => this.headStart(), right: () => this.right(), skip: () => this.pickWord(),
+    headStart: () => this.headStart(), right: () => this.right(), skip: () => { this.tone(300, 0.15, 0.25, 'square'); setTimeout(() => this.tone(190, 0.3, 0.25, 'square'), 140); this.pickWord(); },
     toSetup: () => this.open('wink'), toLiar: () => this.open('liar'), toBomb: () => this.open('bomb'),
     isPass: false, isHold: s.screen === 'pass',
     holdStart: () => { clearTimeout(this.hold); this.hold = setTimeout(() => this.go('role'), 700); },
@@ -495,6 +497,39 @@ window.fit=()=>{const k=app.state.screen==='head'?1:Math.min(innerWidth/390,inne
     else alert('من قايمة المتصفح اختار: إضافة إلى الشاشة الرئيسية');
   });
   setInterval(() => { btn.style.display = app.state.screen === 'home' ? '' : 'none'; }, 200);
+})();
+</script>
+<button id="fbopen" type="button" style="display:none;position:fixed;top:12px;left:12px;z-index:9;border:0;border-radius:14px;padding:10px 14px;background:#FFF7E6;color:#2B1670;font:800 15px Cairo,sans-serif;direction:rtl">ابعت لصاحب اللعبة</button>
+<div id="fbbox" style="display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:rgba(20,10,55,0.9);padding:24px;box-sizing:border-box;direction:rtl;font-family:Cairo,sans-serif">
+<div style="max-width:420px;margin:40px auto;background:#2B1670;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px;color:#FFF7E6">
+<strong style="font-size:22px">اكتب لصاحب اللعبة</strong>
+<textarea id="fbtext" rows="6" maxlength="1000" placeholder="اكتب أي حاجة عايزها تتضاف في اللعبة..." style="border:0;border-radius:14px;padding:12px;font:600 18px Cairo,sans-serif;direction:rtl;resize:none"></textarea>
+<p id="fbnote" style="margin:0;min-height:24px;font-weight:700"></p>
+<button id="fbsend" type="button" style="border:0;border-radius:16px;min-height:54px;background:#FFC93C;color:#2B1670;font:800 20px Cairo,sans-serif">إرسال</button>
+<button id="fbclose" type="button" style="border:0;border-radius:16px;min-height:54px;background:#FFF7E6;color:#2B1670;font:800 20px Cairo,sans-serif">رجوع</button>
+</div></div>
+<script>
+(() => {
+  // مفتاح web3forms (بيتعمل ببلاش، ومش سر): من غيره الزرار بيفضل مستخبي
+  const KEY = '69957392-3a91-40f0-8304-719e0d4e1016';
+  if (!KEY) return;
+  const $ = (id) => document.getElementById(id);
+  const open = $('fbopen'), box = $('fbbox'), text = $('fbtext'), note = $('fbnote'), send = $('fbsend');
+  open.addEventListener('click', () => { note.textContent = ''; box.style.display = 'block'; });
+  $('fbclose').addEventListener('click', () => { box.style.display = 'none'; });
+  send.addEventListener('click', async () => {
+    const message = text.value.trim();
+    if (!message) { note.textContent = 'اكتب حاجة الأول'; return; }
+    send.disabled = true; note.textContent = 'بيتبعت...';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: KEY, subject: 'رسالة من لعبة لخبطة', message: message }) });
+      const data = await res.json();
+      if (!data.success) throw new Error();
+      text.value = ''; note.textContent = 'وصلت، شكراً!';
+    } catch (e) { note.textContent = 'ماوصلتش. اتأكد إن النت شغال وجرّب تاني.'; }
+    send.disabled = false;
+  });
+  setInterval(() => { open.style.display = app.state.screen === 'home' ? '' : 'none'; }, 200);
 })();
 </script>
 </body>
